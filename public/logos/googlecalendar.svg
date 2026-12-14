@@ -1,0 +1,11 @@
+<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="5" y="5" width="22" height="22" rx="4" fill="white"/>
+  <path d="M23 5H9C6.8 5 5 6.8 5 9V23C5 25.2 6.8 27 9 27H23C25.2 27 27 25.2 27 23V9C27 6.8 25.2 5 23 5Z" fill="#4285F4"/>
+  <path d="M23 7H9C7.9 7 7 7.9 7 9V23C7 24.1 7.9 25 9 25H23C24.1 25 25 24.1 25 23V9C25 7.9 24.1 7 23 7Z" fill="white"/>
+  <path d="M5 9C5 6.8 6.8 5 9 5H23C25.2 5 27 6.8 27 9V11H5V9Z" fill="#EA4335"/>
+  <path d="M23 27C25.2 27 27 25.2 27 23V21H5V23C5 25.2 6.8 27 9 27H23Z" fill="#34A853"/>
+  <path d="M25 9V23C25 24.1 24.1 25 23 25H21V7H23C24.1 7 25 7.9 25 9Z" fill="#FBBC04"/>
+  <path d="M7 9V23C7 24.1 7.9 25 9 25H11V7H9C7.9 7 7 7.9 7 9Z" fill="#4285F4"/>
+  <text x="16" y="20.5" font-family="system-ui, -apple-system, sans-serif" font-size="9" font-weight="700" fill="#4285F4" text-anchor="middle">31</text>
+</svg>
+

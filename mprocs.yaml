@@ -1,0 +1,10 @@
+procs:
+  ngrok:
+    cmd: ["npm", "run", "ngrok:dev"]
+
+  next:
+    cmd: ["npm", "run", "dev"]
+
+  # Only needed with EXECUTION_MODE=inngest
+  # inngest:
+  #   cmd: ["npm", "run", "inngest:dev"]

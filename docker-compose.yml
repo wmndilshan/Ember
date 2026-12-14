@@ -1,0 +1,52 @@
+# Self-hosting: PostgreSQL (with pgvector) + one-off migrations + the app.
+#
+#   cp .env.example .env     # set BETTER_AUTH_SECRET and ENCRYPTION_KEY (openssl rand -base64 32)
+#   docker compose up -d --build
+#
+# The app listens on http://localhost:3000. Data lives in the `pgdata` volume.
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ember
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ember}
+      POSTGRES_DB: ember
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ember -d ember"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    build:
+      context: .
+      target: build
+    command: ["npx", "prisma", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: postgresql://ember:${POSTGRES_PASSWORD:-ember}@db:5432/ember
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    build:
+      context: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://ember:${POSTGRES_PASSWORD:-ember}@db:5432/ember
+      EXECUTION_MODE: inline
+    ports:
+      - "3000:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:

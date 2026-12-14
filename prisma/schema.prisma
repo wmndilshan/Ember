@@ -1,0 +1,383 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now()) @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  timezone      String?
+  knowledgeBases KnowledgeBase[]
+  chatMessages  ChatMessage[]
+  workflows     Workflow[]
+  credentials   Credential[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@map("verification")
+}
+
+model Credential {
+  id String @id @default(cuid())
+  name String
+  value String
+  type CredentialType
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  Node Node[]
+
+  @@unique([userId, type, name])
+  @@index([userId, type])
+}
+
+enum CredentialType {
+  OPENAI
+  ANTHROPIC
+  GEMINI
+  SECRET
+  TELEGRAM
+  GITHUB
+  WHATSAPP
+  SMTP
+  GOOGLE_SERVICE_ACCOUNT
+  SLACK
+  DEEPSEEK
+  GROQ
+  MISTRAL
+  XAI
+  OPENROUTER
+  OLLAMA
+}
+
+model Workflow {
+  id String @id @default(cuid())
+  name String
+  // Gates schedule triggers: only active workflows are run by the scheduler.
+  active Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  nodes Node[]
+  connections Connection[]
+  executions Execution[]
+
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
+}
+
+enum NodeType {
+  INITIAL
+  MANUAL_TRIGGER
+  HTTP_REQUEST
+  GOOGLE_FORM_TRIGGER
+  STRIPE_TRIGGER
+  WHATSAPP_TRIGGER
+  TELEGRAM_TRIGGER
+  WEBHOOK_TRIGGER
+  SCHEDULE_TRIGGER
+  IF
+  SWITCH
+  WAIT
+  SET
+  CODE
+  JSON_PARSE
+  DATETIME
+  FILTER
+  ANTHROPIC
+  GEMINI
+  OPENAI
+  DISCORD
+  SLACK
+  TELEGRAM
+  WHATSAPP
+  EMAIL
+  GITHUB
+  GOOGLE_SHEETS
+  GMAIL
+  GOOGLE_DRIVE
+  GOOGLE_CALENDAR
+  DEEPSEEK
+  GROQ
+  MISTRAL
+  XAI
+  OPENROUTER
+  OLLAMA
+  CHAT_TRIGGER
+  AI_AGENT
+  VECTOR_STORE
+  KNOWLEDGE_QA
+  LM_OPENAI
+  LM_ANTHROPIC
+  LM_GEMINI
+  LM_DEEPSEEK
+  LM_GROQ
+  LM_MISTRAL
+  LM_XAI
+  LM_OPENROUTER
+  LM_OLLAMA
+  MEMORY_CONVERSATION
+  TOOL_KNOWLEDGE
+  TOOL_HTTP
+  TOOL_CALCULATOR
+  TOOL_NODE
+}
+
+model Node {
+  id String @id @default(cuid())
+  workflowId String
+  workflow Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  name String
+  type NodeType
+  position Json
+  data Json @default("{}")
+
+  credentialId String?
+  credential Credential? @relation(fields: [credentialId], references: [id])
+
+  outputConnections Connection[] @relation("FromNode")
+  inputConnections Connection[] @relation("ToNode")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([workflowId])
+}
+
+model Connection {
+  id String @id @default(cuid())
+  workflowId String
+  workflow Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  fromNodeId String
+  fromNode Node @relation("FromNode", fields: [fromNodeId], references: [id], onDelete: Cascade)
+  toNodeId String
+  toNode Node @relation("ToNode", fields: [toNodeId], references: [id], onDelete: Cascade)
+
+  fromOutput String @default("main")
+  toInput String @default("main")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([fromNodeId, toNodeId, fromOutput, toInput])
+
+  @@index([workflowId])
+}
+
+enum ExecutionStatus {
+  RUNNING
+  SUCCESS
+  FAILED
+}
+
+model Execution {
+  id String @id @default(cuid())
+
+  workflowId String
+  workflow Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  status ExecutionStatus @default(RUNNING)
+  error String? @db.Text
+  errorStack String? @db.Text
+
+  startedAt DateTime @default(now())
+  completedAt DateTime?
+
+  inngestEventId String @unique
+
+  // manual | test | webhook | schedule
+  mode String @default("manual")
+  output Json?
+  // Trigger payload used to start this run (for re-run).
+  initialData Json?
+
+  steps ExecutionStep[]
+
+  @@index([workflowId, startedAt])
+  @@index([status])
+}
+
+enum StepStatus {
+  RUNNING
+  SUCCESS
+  FAILED
+  SKIPPED
+}
+
+model ExecutionStep {
+  id String @id @default(cuid())
+
+  executionId String
+  execution Execution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  nodeId String
+  nodeType String
+  nodeName String
+
+  status StepStatus @default(RUNNING)
+  error String? @db.Text
+  output Json?
+
+  startedAt DateTime @default(now())
+  finishedAt DateTime?
+
+  @@unique([executionId, nodeId])
+  @@index([executionId])
+}
+
+enum DocumentStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+}
+
+model KnowledgeBase {
+  id String @id @default(cuid())
+  name String
+  description String?
+
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // The embedding model is fixed per knowledge base so every vector has the same dimensions.
+  embeddingProvider String
+  embeddingModel String
+  embeddingCredentialId String?
+  dimensions Int?
+
+  chunkSize Int @default(1000)
+  chunkOverlap Int @default(150)
+
+  documents KnowledgeDocument[]
+  chunks KnowledgeChunk[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model KnowledgeDocument {
+  id String @id @default(cuid())
+  knowledgeBaseId String
+  knowledgeBase KnowledgeBase @relation(fields: [knowledgeBaseId], references: [id], onDelete: Cascade)
+
+  name String
+  sourceType String
+  bytes Int @default(0)
+  status DocumentStatus @default(PENDING)
+  error String? @db.Text
+  chunkCount Int @default(0)
+
+  chunks KnowledgeChunk[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([knowledgeBaseId])
+}
+
+model KnowledgeChunk {
+  id String @id @default(cuid())
+  knowledgeBaseId String
+  knowledgeBase KnowledgeBase @relation(fields: [knowledgeBaseId], references: [id], onDelete: Cascade)
+  documentId String
+  document KnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  ordinal Int
+  content String @db.Text
+  metadata Json @default("{}")
+  // Written and queried with raw SQL (pgvector); Prisma cannot read this column.
+  embedding Unsupported("vector")?
+
+  createdAt DateTime @default(now())
+
+  @@index([knowledgeBaseId])
+  @@index([documentId])
+}
+
+model ChatMessage {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  workflowId String
+  sessionId String
+  role String
+  content String @db.Text
+
+  createdAt DateTime @default(now())
+
+  @@index([workflowId, sessionId, createdAt])
+}
