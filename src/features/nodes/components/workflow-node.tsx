@@ -1,6 +1,5 @@
 "use client";
 
-import { NodeToolbar, Position } from "@xyflow/react";
 import { SettingsIcon, TrashIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -10,45 +9,51 @@ interface WorkflowNodeProps {
   showToolbar?: boolean;
   onDelete?: () => void;
   onSettings?: () => void;
-  name?: string;
-  description?: string;
 }
 
+/**
+ * Node chrome: the card body plus a small actions toolbar.
+ *
+ * The toolbar is a plain absolutely-positioned element inside the node, not a
+ * `NodeToolbar`. NodeToolbar subscribes to the viewport and re-renders on every
+ * pan/zoom frame — with dozens of nodes that alone made the canvas feel laggy.
+ */
 export function WorkflowNode({
   children,
   showToolbar = true,
   onDelete,
   onSettings,
-  name,
-  description,
 }: WorkflowNodeProps) {
   return (
     <>
       {showToolbar && (
-        <NodeToolbar>
-          <Button size="sm" variant="ghost" onClick={onSettings}>
-            <SettingsIcon className="size-4" />
+        <div
+          className="nodrag nopan absolute -top-10 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-lg border bg-popover p-0.5 opacity-0 shadow-md transition-opacity duration-75 focus-within:opacity-100 group-hover:opacity-100 [.selected_&]:opacity-100"
+          data-node-toolbar
+        >
+          <Button
+            size="icon"
+            variant="ghost"
+            className="size-7"
+            onClick={onSettings}
+            title="Settings"
+            aria-label="Node settings"
+          >
+            <SettingsIcon className="size-3.5" />
           </Button>
-          <Button size="sm" variant="ghost" onClick={onDelete}>
-            <TrashIcon className="size-4" />
+          <Button
+            size="icon"
+            variant="ghost"
+            className="size-7"
+            onClick={onDelete}
+            title="Delete"
+            aria-label="Delete node"
+          >
+            <TrashIcon className="size-3.5" />
           </Button>
-        </NodeToolbar>
+        </div>
       )}
       {children}
-      {name && (
-        <NodeToolbar
-          position={Position.Bottom}
-          isVisible
-          className="max-w-[200px] text-center"
-        >
-          <p className="font-medium">{name}</p>
-          {description && (
-            <p className="text-muted-foreground truncate text-sm">
-              {description}
-            </p>
-          )}
-        </NodeToolbar>
-      )}
     </>
   );
 }
