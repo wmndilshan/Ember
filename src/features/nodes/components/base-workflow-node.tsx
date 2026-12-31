@@ -3,7 +3,7 @@
 import { Position, useReactFlow } from "@xyflow/react";
 import type { LucideIcon } from "lucide-react";
 import Image from "next/image";
-import { memo, type ReactNode } from "react";
+import { memo, type ReactNode, useCallback } from "react";
 import { BaseHandle } from "@/components/react-flow/base-handle";
 import { BaseNode, BaseNodeContent } from "@/components/react-flow/base-node";
 import {
@@ -52,20 +52,15 @@ export const BaseWorkflowNode = memo(
     const isSub = kind === "subnode";
     const hasInputs = !!inputs?.length;
 
-    const handleDelete = () => {
+    const handleDelete = useCallback(() => {
       setNodes((nodes) => nodes.filter((node) => node.id !== id));
       setEdges((edges) =>
         edges.filter((edge) => edge.source !== id && edge.target !== id),
       );
-    };
+    }, [id, setNodes, setEdges]);
 
     return (
-      <WorkflowNode
-        name={name}
-        description={description}
-        onDelete={handleDelete}
-        onSettings={onSettings}
-      >
+      <WorkflowNode onDelete={handleDelete} onSettings={onSettings}>
         <NodeStatusIndicator
           status={status}
           variant="border"
@@ -75,17 +70,32 @@ export const BaseWorkflowNode = memo(
             status={status}
             onDoubleClick={onSettings}
             className={cn(
-              isTrigger && "rounded-l-2xl relative group",
+              "group min-w-[150px]",
+              isTrigger && "rounded-l-2xl",
               isSub && "rounded-full",
               hasInputs && "min-h-14 min-w-[190px] pb-4",
             )}
           >
-            <BaseNodeContent>
-              {typeof Icon === "string" ? (
-                <Image src={Icon} alt={name} width={16} height={16} />
-              ) : (
-                <Icon className="size-4 text-muted-foreground" />
-              )}
+            <BaseNodeContent className="gap-0.5 p-2.5">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-md border bg-background">
+                  {typeof Icon === "string" ? (
+                    <Image src={Icon} alt={name} width={14} height={14} />
+                  ) : (
+                    <Icon className="size-3.5 text-muted-foreground" />
+                  )}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-xs leading-tight font-medium">
+                    {name}
+                  </p>
+                  {description && (
+                    <p className="truncate text-[11px] leading-tight text-muted-foreground">
+                      {description}
+                    </p>
+                  )}
+                </div>
+              </div>
               {children}
               {!isTrigger && !isSub && (
                 <BaseHandle

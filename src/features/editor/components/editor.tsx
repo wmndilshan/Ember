@@ -6,6 +6,7 @@ import {
   applyEdgeChanges,
   applyNodeChanges,
   Background,
+  BackgroundVariant,
   type Connection,
   Controls,
   type Edge,
@@ -18,7 +19,7 @@ import {
 } from "@xyflow/react";
 import { useAtomValue, useSetAtom, useStore } from "jotai";
 import { useTheme } from "next-themes";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ErrorView, LoadingView } from "@/components/entity-components";
 import {
@@ -37,7 +38,7 @@ import { specByType } from "@/features/nodes/registry/specs";
 import { useSuspenseWorkflow } from "@/features/workflows/hooks/use-workflows";
 import { NodeType } from "@/generated/prisma";
 import { useAddNode } from "../hooks/use-add-node";
-import { canvasStructureKey, snapshotCanvas } from "../lib/snapshot";
+import { snapshotCanvas } from "../lib/snapshot";
 import {
   canvasRemoteSyncAtom,
   currentSnapshotAtom,
@@ -153,6 +154,12 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
   const snapshotTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const promptedServerSnapshot = useRef<string | null>(null);
 
+  // Latest nodes/edges for callbacks that must stay referentially stable.
+  const nodesRef = useRef(nodes);
+  const edgesRef = useRef(edges);
+  nodesRef.current = nodes;
+  edgesRef.current = edges;
+
   const applyServerCanvas = useCallback(
     (nextNodes: Node[], nextEdges: Edge[]) => {
       const styledEdges = prepareEdges(nextNodes, nextEdges);
@@ -223,16 +230,9 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
     });
   }, [workflow.nodes, workflow.edges, applyServerCanvas, store]);
 
-  // Cheap structure key every frame; full JSON.stringify only inside the debounce.
-  const structureKey = useMemo(
-    () => canvasStructureKey(nodes, edges),
-    [nodes, edges],
-  );
-  const nodesRef = useRef(nodes);
-  const edgesRef = useRef(edges);
-  nodesRef.current = nodes;
-  edgesRef.current = edges;
-
+  // Debounce the dirty-check snapshot. Runs on every canvas change but only
+  // schedules a timer — the JSON serialisation happens once editing settles.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: intentional — re-arm on every canvas change
   useEffect(() => {
     if (snapshotTimer.current) clearTimeout(snapshotTimer.current);
     snapshotTimer.current = setTimeout(() => {
@@ -242,7 +242,7 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
     return () => {
       if (snapshotTimer.current) clearTimeout(snapshotTimer.current);
     };
-  }, [structureKey, setCurrent]);
+  }, [nodes, edges, setCurrent]);
 
   const onNodesChange = useCallback((changes: NodeChange[]) => {
     setNodes((current) => applyNodeChanges(changes, current));
@@ -250,72 +250,78 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
   const onEdgesChange = useCallback((changes: EdgeChange[]) => {
     setEdges((current) => styleSubEdges(applyEdgeChanges(changes, current)));
   }, []);
-  const onConnect = useCallback(
-    (params: Connection) => {
-      const source = nodes.find((node) => node.id === params.source);
-      const target = nodes.find((node) => node.id === params.target);
-      const targetSpec = specByType.get(target?.type as NodeType);
-      const resolved = resolveAiSubConnection({
-        sourceType: source?.type,
-        targetInputs: targetSpec?.inputs,
-        sourceHandle: params.sourceHandle,
-        targetHandle: params.targetHandle,
-        isOccupied: (handle) =>
-          edges.some(
-            (edge) =>
-              edge.target === params.target && edge.targetHandle === handle,
-          ),
-      });
-      if (!resolved) return;
-      setEdges((current) =>
-        styleSubEdges(
-          addEdge(
-            {
-              ...params,
-              sourceHandle: resolved.sourceHandle,
-              targetHandle: resolved.targetHandle,
-            },
-            current,
-          ),
+
+  const onConnect = useCallback((params: Connection) => {
+    const nodes = nodesRef.current;
+    const edges = edgesRef.current;
+    const source = nodes.find((node) => node.id === params.source);
+    const target = nodes.find((node) => node.id === params.target);
+    const targetSpec = specByType.get(target?.type as NodeType);
+    const resolved = resolveAiSubConnection({
+      sourceType: source?.type,
+      targetInputs: targetSpec?.inputs,
+      sourceHandle: params.sourceHandle,
+      targetHandle: params.targetHandle,
+      isOccupied: (handle) =>
+        edges.some(
+          (edge) =>
+            edge.target === params.target && edge.targetHandle === handle,
         ),
-      );
-    },
-    [nodes, edges],
-  );
+    });
+    if (!resolved) return;
+    setEdges((current) =>
+      styleSubEdges(
+        addEdge(
+          {
+            ...params,
+            sourceHandle: resolved.sourceHandle,
+            targetHandle: resolved.targetHandle,
+          },
+          current,
+        ),
+      ),
+    );
+  }, []);
 
   // Main-flow edges may not loop back or feed a trigger. Sub-node edges must match the handle type.
-  const isValidConnection = useCallback(
-    (connection: Connection | Edge) => {
-      if (connection.source === connection.target) return false;
-      const source = nodes.find((node) => node.id === connection.source);
-      const target = nodes.find((node) => node.id === connection.target);
-      const targetSpec = specByType.get(target?.type as NodeType);
-      const edgeId = "id" in connection ? connection.id : undefined;
+  const isValidConnection = useCallback((connection: Connection | Edge) => {
+    if (connection.source === connection.target) return false;
+    const nodes = nodesRef.current;
+    const edges = edgesRef.current;
+    const source = nodes.find((node) => node.id === connection.source);
+    const target = nodes.find((node) => node.id === connection.target);
+    const targetSpec = specByType.get(target?.type as NodeType);
+    const edgeId = "id" in connection ? connection.id : undefined;
 
-      const resolved = resolveAiSubConnection({
-        sourceType: source?.type,
-        targetInputs: targetSpec?.inputs,
-        sourceHandle: connection.sourceHandle,
-        targetHandle: connection.targetHandle,
-        isOccupied: (handle) =>
-          edges.some(
-            (edge) =>
-              edge.target === connection.target &&
-              edge.targetHandle === handle &&
-              edge.id !== edgeId,
-          ),
-      });
-      if (!resolved) return false;
+    const resolved = resolveAiSubConnection({
+      sourceType: source?.type,
+      targetInputs: targetSpec?.inputs,
+      sourceHandle: connection.sourceHandle,
+      targetHandle: connection.targetHandle,
+      isOccupied: (handle) =>
+        edges.some(
+          (edge) =>
+            edge.target === connection.target &&
+            edge.targetHandle === handle &&
+            edge.id !== edgeId,
+        ),
+    });
+    if (!resolved) return false;
 
-      if (subNodeKind(source?.type)) return true;
-      if (isSubNodeType(target?.type)) return false;
-      return targetSpec?.kind === "action";
-    },
-    [nodes, edges],
-  );
+    if (subNodeKind(source?.type)) return true;
+    if (isSubNodeType(target?.type)) return false;
+    return targetSpec?.kind === "action";
+  }, []);
 
   const onConnectEnd = useCallback(
-    (_event: MouseEvent | TouchEvent, connectionState: { isValid: boolean | null; fromNode: Node | null; toNode: Node | null }) => {
+    (
+      _event: MouseEvent | TouchEvent,
+      connectionState: {
+        isValid: boolean | null;
+        fromNode: Node | null;
+        toNode: Node | null;
+      },
+    ) => {
       if (connectionState.isValid) return;
       const from = connectionState.fromNode;
       const to = connectionState.toNode;
@@ -332,9 +338,6 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
     },
     [],
   );
-
-  // Edges are styled when connected/changed — avoid cloning the array every render.
-  const displayEdges = edges;
 
   const onDragOver = useCallback((event: React.DragEvent) => {
     if (event.dataTransfer.types.includes(NODE_DRAG_MIME)) {
@@ -393,21 +396,17 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
     <div className="absolute inset-0" onDragOver={onDragOver} onDrop={onDrop}>
       <ReactFlow
         nodes={nodes}
-        edges={displayEdges}
+        edges={edges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
         onConnectEnd={onConnectEnd}
         nodeTypes={nodeTypes}
         isValidConnection={isValidConnection}
-        defaultEdgeOptions={{ animated: true }}
         onInit={(instance) => {
           setEditor(instance);
           // Fit once the palette/sidebar layout has settled so every node is visible.
-          setTimeout(
-            () => instance.fitView({ padding: 0.25, maxZoom: 1 }),
-            150,
-          );
+          setTimeout(() => instance.fitView({ padding: 0.2, maxZoom: 1 }), 150);
         }}
         colorMode={resolvedTheme === "dark" ? "dark" : "light"}
         deleteKeyCode={["Backspace", "Delete"]}
@@ -416,15 +415,30 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
         snapGrid={[10, 10]}
         snapToGrid
         minZoom={0.2}
+        maxZoom={2}
         panOnDrag
+        panOnScroll={false}
         zoomOnScroll
         zoomOnPinch
         zoomOnDoubleClick={false}
+        selectNodesOnDrag={false}
+        nodeDragThreshold={1}
+        elevateNodesOnSelect={false}
+        onlyRenderVisibleElements
         proOptions={{ hideAttribution: true }}
       >
-        <Background />
+        <Background
+          variant={BackgroundVariant.Dots}
+          gap={22}
+          size={1.4}
+          color="var(--border)"
+        />
         {/* Zoom in / out / fit only: no scrollbars, the canvas is moved by dragging. */}
-        <Controls showInteractive={false} position="bottom-left" />
+        <Controls
+          showInteractive={false}
+          position="bottom-left"
+          className="!m-3 !rounded-lg !border !bg-card !shadow-sm"
+        />
         <MiniMap
           pannable
           zoomable
@@ -432,6 +446,7 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
           bgColor="var(--card)"
           nodeColor="var(--muted-foreground)"
           nodeStrokeColor="var(--border)"
+          nodeBorderRadius={3}
           maskColor="color-mix(in oklab, var(--background) 65%, transparent)"
           className="!m-3 overflow-hidden rounded-lg border shadow-sm"
         />

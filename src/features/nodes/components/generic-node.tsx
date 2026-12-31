@@ -68,7 +68,7 @@ export const GenericNode = memo((props: NodeProps<Node<NodeData>>) => {
   const name =
     (props.data.__settings as { name?: string } | undefined)?.name ||
     spec.label;
-  const description = spec.summary?.(props.data) ?? "Not configured";
+  const description = spec.summary?.(props.data);
 
   return (
     <>
