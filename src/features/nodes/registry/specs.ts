@@ -23,18 +23,27 @@ import { spec as gmailSpec } from "../apps/gmail/spec";
 import { spec as googleCalendarSpec } from "../apps/google-calendar/spec";
 import { spec as googleDriveSpec } from "../apps/google-drive/spec";
 import { spec as googleSheetsSpec } from "../apps/google-sheets/spec";
+import { spec as notionSpec } from "../apps/notion/spec";
+import { spec as sendgridSpec } from "../apps/sendgrid/spec";
 import { spec as slackSpec } from "../apps/slack/spec";
 import { spec as telegramSpec } from "../apps/telegram/spec";
+import { spec as twilioSpec } from "../apps/twilio/spec";
 import { spec as whatsappSpec } from "../apps/whatsapp/spec";
 import { spec as codeSpec } from "../data/code/spec";
 import { spec as datetimeSpec } from "../data/datetime/spec";
 import { spec as filterSpec } from "../data/filter/spec";
 import { spec as httpRequestSpec } from "../data/http-request/spec";
 import { spec as jsonParseSpec } from "../data/json-parse/spec";
+import { spec as rssSpec } from "../data/rss/spec";
 import { spec as setSpec } from "../data/set/spec";
+import { spec as templateSpec } from "../data/template/spec";
+import { spec as executeWorkflowSpec } from "../flow/execute-workflow/spec";
 import { spec as ifSpec } from "../flow/if/spec";
+import { spec as mergeSpec } from "../flow/merge/spec";
+import { spec as stopSpec } from "../flow/stop/spec";
 import { spec as switchSpec } from "../flow/switch/spec";
 import { spec as waitSpec } from "../flow/wait/spec";
+import { spec as webhookResponseSpec } from "../flow/webhook-response/spec";
 import { spec as chatTriggerSpec } from "../triggers/chat/spec";
 import { spec as googleFormSpec } from "../triggers/google-form/spec";
 import { spec as manualSpec } from "../triggers/manual/spec";
@@ -58,12 +67,18 @@ export const nodeSpecs: NodeSpec[] = [
   ifSpec,
   switchSpec,
   waitSpec,
+  mergeSpec,
+  stopSpec,
+  executeWorkflowSpec,
+  webhookResponseSpec,
   httpRequestSpec,
   setSpec,
   codeSpec,
   jsonParseSpec,
   datetimeSpec,
   filterSpec,
+  templateSpec,
+  rssSpec,
   openaiSpec,
   anthropicSpec,
   deepseekSpec,
@@ -88,6 +103,9 @@ export const nodeSpecs: NodeSpec[] = [
   whatsappSpec,
   emailSpec,
   githubSpec,
+  notionSpec,
+  twilioSpec,
+  sendgridSpec,
   googleSheetsSpec,
   gmailSpec,
   googleDriveSpec,

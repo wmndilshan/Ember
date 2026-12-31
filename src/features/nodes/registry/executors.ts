@@ -21,18 +21,27 @@ import { executor as gmailExecutor } from "../apps/gmail/executor";
 import { executor as googleCalendarExecutor } from "../apps/google-calendar/executor";
 import { executor as googleDriveExecutor } from "../apps/google-drive/executor";
 import { executor as googleSheetsExecutor } from "../apps/google-sheets/executor";
+import { executor as notionExecutor } from "../apps/notion/executor";
+import { executor as sendgridExecutor } from "../apps/sendgrid/executor";
 import { executor as slackExecutor } from "../apps/slack/executor";
 import { executor as telegramExecutor } from "../apps/telegram/executor";
+import { executor as twilioExecutor } from "../apps/twilio/executor";
 import { executor as whatsappExecutor } from "../apps/whatsapp/executor";
 import { executor as codeExecutor } from "../data/code/executor";
 import { executor as datetimeExecutor } from "../data/datetime/executor";
 import { executor as filterExecutor } from "../data/filter/executor";
 import { executor as httpRequestExecutor } from "../data/http-request/executor";
 import { executor as jsonParseExecutor } from "../data/json-parse/executor";
+import { executor as rssExecutor } from "../data/rss/executor";
 import { executor as setExecutor } from "../data/set/executor";
+import { executor as templateExecutor } from "../data/template/executor";
+import { executor as executeWorkflowExecutor } from "../flow/execute-workflow/executor";
 import { executor as ifExecutor } from "../flow/if/executor";
+import { executor as mergeExecutor } from "../flow/merge/executor";
+import { executor as stopExecutor } from "../flow/stop/executor";
 import { executor as switchExecutor } from "../flow/switch/executor";
 import { executor as waitExecutor } from "../flow/wait/executor";
+import { executor as webhookResponseExecutor } from "../flow/webhook-response/executor";
 import { executor as chatTriggerExecutor } from "../triggers/chat/executor";
 import { executor as googleFormExecutor } from "../triggers/google-form/executor";
 import { executor as manualExecutor } from "../triggers/manual/executor";
@@ -61,12 +70,18 @@ export const executors: Record<
   IF: ifExecutor,
   SWITCH: switchExecutor,
   WAIT: waitExecutor,
+  MERGE: mergeExecutor,
+  STOP: stopExecutor,
+  EXECUTE_WORKFLOW: executeWorkflowExecutor,
+  WEBHOOK_RESPONSE: webhookResponseExecutor,
   HTTP_REQUEST: httpRequestExecutor,
   SET: setExecutor,
   CODE: codeExecutor,
   JSON_PARSE: jsonParseExecutor,
   DATETIME: datetimeExecutor,
   FILTER: filterExecutor,
+  TEMPLATE: templateExecutor,
+  RSS_READ: rssExecutor,
   OPENAI: openaiExecutor,
   ANTHROPIC: anthropicExecutor,
   DEEPSEEK: deepseekExecutor,
@@ -82,6 +97,9 @@ export const executors: Record<
   WHATSAPP: whatsappExecutor,
   EMAIL: emailExecutor,
   GITHUB: githubExecutor,
+  NOTION: notionExecutor,
+  TWILIO: twilioExecutor,
+  SENDGRID: sendgridExecutor,
   GOOGLE_SHEETS: googleSheetsExecutor,
   GMAIL: gmailExecutor,
   GOOGLE_DRIVE: googleDriveExecutor,
