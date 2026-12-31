@@ -19,3 +19,6 @@ export const canvasRemoteSyncAtom = atom(0);
 
 /** Whether the docked node palette is expanded. */
 export const paletteOpenAtom = atom(true);
+
+/** Whether the Ctrl/⌘+K "add node" command palette is open. */
+export const commandPaletteOpenAtom = atom(false);

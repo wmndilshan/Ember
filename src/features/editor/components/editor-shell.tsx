@@ -1,16 +1,17 @@
 "use client";
 
 import { ReactFlowProvider } from "@xyflow/react";
-import { useAtomValue } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ChatPanel } from "@/features/chat/components/chat-panel";
 import { RunProvider, useRun } from "@/features/nodes/components/run-state";
 import { useEditorActions } from "../hooks/use-editor-actions";
-import { editorDirtyAtom } from "../store/atoms";
+import { commandPaletteOpenAtom, editorDirtyAtom } from "../store/atoms";
 import { Editor } from "./editor";
 import { EditorHeader, type EditorTab } from "./editor-header";
+import { NodeCommandPalette } from "./node-command-palette";
 import { NodePalette } from "./node-palette";
 import { WorkflowExecutionsPanel } from "./workflow-executions-panel";
 
@@ -119,9 +120,22 @@ const ShortcutHandler = ({ workflowId }: { workflowId: string }) => {
 
 export const EditorShell = ({ workflowId }: { workflowId: string }) => {
   const [tab, setTab] = useState<EditorTab>("editor");
+  const [commandOpen, setCommandOpen] = useAtom(commandPaletteOpenAtom);
   const searchParams = useSearchParams();
   const initialPrompt = searchParams.get("prompt") ?? undefined;
   const [chatOpen, setChatOpen] = useState(Boolean(initialPrompt));
+
+  // Ctrl/⌘+K opens the node command palette from anywhere in the editor.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey)) return;
+      if (event.key.toLowerCase() !== "k") return;
+      event.preventDefault();
+      setCommandOpen(true);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [setCommandOpen]);
 
   return (
     <ReactFlowProvider>
@@ -129,6 +143,7 @@ export const EditorShell = ({ workflowId }: { workflowId: string }) => {
         <RunToasts />
         <DirtyLeaveGuard />
         <ShortcutHandler workflowId={workflowId} />
+        <NodeCommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
         {/* Exactly the window height: the page never scrolls, only the palette and canvas manage their own space. */}
         <div className="flex h-svh min-h-0 w-full flex-col overflow-hidden">
           <EditorHeader
