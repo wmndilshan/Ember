@@ -114,6 +114,9 @@ enum CredentialType {
   XAI
   OPENROUTER
   OLLAMA
+  NOTION
+  TWILIO
+  SENDGRID
 }
 
 model Workflow {
@@ -189,6 +192,15 @@ enum NodeType {
   TOOL_HTTP
   TOOL_CALCULATOR
   TOOL_NODE
+  MERGE
+  EXECUTE_WORKFLOW
+  STOP
+  TEMPLATE
+  RSS_READ
+  WEBHOOK_RESPONSE
+  NOTION
+  TWILIO
+  SENDGRID
 }
 
 model Node {
