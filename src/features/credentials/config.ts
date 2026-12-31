@@ -282,6 +282,58 @@ export const secretTypes: Record<CredentialType, SecretTypeConfig> = {
     ],
     json: true,
   },
+  [CredentialType.NOTION]: {
+    label: "Notion integration",
+    description:
+      "An internal integration token. Share the pages and databases you automate with the integration.",
+    docsUrl: "https://www.notion.so/my-integrations",
+    logo: "/logos/notion.svg",
+    icon: KeyRoundIcon,
+    fields: single("Integration token", "ntn_…"),
+    json: false,
+  },
+  [CredentialType.TWILIO]: {
+    label: "Twilio",
+    description:
+      "Account credentials and the phone number messages are sent from.",
+    docsUrl: "https://console.twilio.com/",
+    logo: "/logos/twilio.svg",
+    icon: MessageCircleIcon,
+    fields: [
+      {
+        name: "accountSid",
+        label: "Account SID",
+        kind: "text",
+        placeholder: "AC…",
+        section: "Account",
+      },
+      {
+        name: "authToken",
+        label: "Auth token",
+        kind: "password",
+        section: "Account",
+      },
+      {
+        name: "from",
+        label: "Default From number",
+        kind: "text",
+        optional: true,
+        section: "Sending",
+        placeholder: "+15551234567",
+        help: "Used when a node does not set its own From number.",
+      },
+    ],
+    json: true,
+  },
+  [CredentialType.SENDGRID]: {
+    label: "SendGrid",
+    description: "An API key with Mail Send permission.",
+    docsUrl: "https://app.sendgrid.com/settings/api_keys",
+    logo: "/logos/sendgrid.svg",
+    icon: MailIcon,
+    fields: single("API key", "SG.…"),
+    json: false,
+  },
   [CredentialType.GOOGLE_SERVICE_ACCOUNT]: {
     label: "Google service account",
     description:
@@ -311,6 +363,7 @@ export const JSON_VALUE_TYPES: CredentialType[] = [
   CredentialType.SMTP,
   CredentialType.OLLAMA,
   CredentialType.GOOGLE_SERVICE_ACCOUNT,
+  CredentialType.TWILIO,
 ];
 
 /** Generic secrets are addressed by name in templates, so names must be identifiers. */

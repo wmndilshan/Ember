@@ -96,6 +96,25 @@ async function handle(request: NextRequest) {
           { status: 202 },
         );
       if (!result) return jsonError("Workflow failed", 500);
+
+      // A "Respond to Webhook" node overrides the default acknowledgement.
+      const custom = (
+        result.context as { webhookResponse?: unknown } | undefined
+      )?.webhookResponse;
+      if (custom && typeof custom === "object") {
+        const response = custom as {
+          status?: number;
+          contentType?: string;
+          body?: unknown;
+        };
+        return NextResponse.json(response.body ?? { success: true }, {
+          status: Number(response.status) || status,
+          headers: response.contentType
+            ? { "Content-Type": response.contentType }
+            : undefined,
+        });
+      }
+
       return NextResponse.json(result.lastOutput ?? { success: true }, {
         status,
       });
